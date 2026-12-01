@@ -64,4 +64,5 @@ class FrameBufferSharingClient(ABC):
 			guivars.texs_image.update()
 			guivars.texs_image.update_tag()
 		
-		return guivars.refresh_rate / 1000 if guivars.enable == 1 else None
+		# fixed polling: the per-receiver Rate setting is gone (Spout overrides timer_call)
+		return 1 / 60 if guivars.enable == 1 else None

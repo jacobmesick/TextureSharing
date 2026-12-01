@@ -1,4 +1,32 @@
-# Texture sharing addon for Blender 5.x upwards
+# Texture sharing addon for Blender 5.x upwards: live-visuals fork
+
+> **This is a fork of [maybites/TextureSharing](https://github.com/maybites/TextureSharing)** by Martin Froehlich, tuned for live visuals on **Blender 5.3, Windows, Spout**. All credit for the add-on goes to the original project; the changes here are being offered back upstream ([issue #69](https://github.com/maybites/TextureSharing/issues/69)). For the official version, use the original repository.
+
+## What's different in this fork (v9.3.0)
+
+**Receiving Spout**
+- **GPU receive, 60 fps:** frames are copied GPU-to-GPU straight into the Blender image (OpenGL backend). Falls back to the CPU path by itself if that doesn't work.
+- **Frame pacing:** only new frames are uploaded, so no duplicate or stuttering frames. Works with senders that count frames (Resolume, VS2) and those that don't (Synesthesia).
+- **Any resolution:** e.g. 2048x2048 dome masters, and the sender can change size while receiving.
+- **Live view in the Image/UV editor** while receiving on the GPU, with the UV edges drawn on top.
+- **Simpler receive panel:** pick a sender, press *Create new texture receiver*, tick it on. The image is created and named for you, Flip is on by default.
+- **Apply to selected objects:** one click gives the selected objects a material that shows the received image through their UV map (UV Map -> Image -> Emission).
+
+**Sending** (camera panel): GPU send (OpenGL), render without viewport, Stream FPS, frame info over Spout memory buffers, scene number/select properties for MIDI/OSC routes, live send stats, quiet console option.
+
+## Install this fork (testers)
+
+1. Download **`TextureSharing.zip`** from the [Releases page](https://github.com/jacobmesick/TextureSharing/releases) of this fork. *(Don't use GitHub's green "Code -> Download ZIP" button: Blender can't load the folder name it creates.)*
+2. If an older TextureSharing is installed, disable and remove it first, then restart Blender.
+3. Blender -> Edit -> Preferences -> Add-ons -> the arrow at the top right -> **Install from Disk** -> pick the zip -> enable **TextureSharing**.
+4. In the add-on's preferences, press the button to install the **SpoutGL** library (once), then disable and re-enable the add-on.
+5. For the GPU paths, Blender must use the **OpenGL** backend: Preferences -> System -> Backend -> OpenGL (restart Blender).
+
+**Receiving:** Image Editor / UV Editor -> sidebar (N) -> *Share Texture* tab -> pick your sender -> *Update* if it isn't listed -> *Create new texture receiver* -> tick the checkbox. For colors that match the source, use Render Properties -> Color Management -> View Transform **Standard**.
+
+---
+
+*Original README below.*
 
 [![Latest release](https://img.shields.io/github/v/release/maybites/TextureSharing?label=release&sort=semver)](https://github.com/maybites/TextureSharing/releases/latest)
 

@@ -4,6 +4,7 @@ from typing import Optional, Any, List
 import SpoutGL
 
 from ..FrameBufferDirectory import FrameBufferDirectory
+from ... import log
 
 
 class SpoutDirectory(FrameBufferDirectory):
@@ -24,9 +25,9 @@ class SpoutDirectory(FrameBufferDirectory):
         sender_list = [self.receiver.getSenderInfo(n) for n in sender_names]
         # to access sender_info.width, sender_info.height
 
-        print(sender_names, sender_list)
+        log.info(sender_names, sender_list)
         self.sources = sender_names
-        print("spout sources", self.sources)
+        log.info("spout sources", self.sources)
 
         for i, s in enumerate(self.sources):
             self.directory.add((s, s, s, "WORLD_DATA", i))

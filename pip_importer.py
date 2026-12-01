@@ -369,9 +369,16 @@ class PiPPreferences(AddonPreferences):
     bl_idname = __package__
     bl_label = "pip installer"
 
+    quiet_console : bpy.props.BoolProperty(
+        name = "Quiet console",
+        default = False,
+        description = "Do not print informational messages (scene changes, available sources, alpha check). Errors and warnings are always printed",
+    )
+
     def draw(self, context):
         layout = self.layout
         layout.use_property_split = True
+        layout.prop(self, "quiet_console")
         system = context.preferences.system
         scene = context.scene
         spout_addon_props = scene.spout_addon_props

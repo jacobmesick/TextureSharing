@@ -47,21 +47,24 @@ class TEXS_PT_camera_texshare( CameraButtonsPanel, Panel ):
 
         layout.use_property_split = True
 
-        layout.active = 1 - settings.enable
-
- 
         if settings.streaming_type == '' or settings.streaming_type == None:
             row = layout.row(align=True)
             row.label(text='Addon TextureSharing misses libraries', text_ctxt='', translate=True, icon='ERROR', icon_value=0)
         else:
+            # Settings that are only used when sending starts are locked (greyed out)
+            # while sending. Everything else can be changed live and stays active.
+            streaming = bool(settings.enable)
 
             row = layout.row(align=True)
+            row.enabled = not streaming
             row.prop(settings, "streaming_type", text="Streaming Type")
 
             row = layout.row(align=True)
+            row.enabled = not streaming
             row.prop(ob.data, "name", text="Sender name")
 
             row = layout.row(align=True)
+            row.enabled = not streaming
             row.prop(settings, "backgroundTransparent", text="Transparency")
 
             row = layout.row(align=True)
@@ -73,9 +76,43 @@ class TEXS_PT_camera_texshare( CameraButtonsPanel, Panel ):
             row = layout.row(align=True)
             row.prop(settings, "preview", text="Show Preview")
 
-            if settings.streaming_type in {'NDI', 'OMT'}:
+            row = layout.row(align=True)
+            row.enabled = not streaming
+            row.prop(settings, "steady_stream", text="Steady stream")
+
+            row = layout.row(align=True)
+            row.prop(settings, "stream_fps", text="Stream FPS (0 = scene)")
+
+            if settings.streaming_type == 'SPOUT':
                 row = layout.row(align=True)
-                row.prop(settings, "steady_stream", text="Steady stream")
+                row.enabled = not streaming
+                row.prop(settings, "render_without_viewport", text="Render without viewport (experimental)")
+
+            if settings.streaming_type == 'SPOUT' and platform.startswith("win"):
+                row = layout.row(align=True)
+                row.prop(settings, "gpu_send", text="GPU send (OpenGL only)")
+                row = layout.row(align=True)
+                row.prop(settings, "send_frame_info", text="Send frame info")
+
+            row = layout.row(align=True)
+            row.prop(settings, "print_timing", text="Print timing in console")
+
+            # live status of a running Spout sender
+            stats = operators.sender_stats(settings) if streaming else None
+            if stats is not None:
+                box = layout.box()
+                col = box.column(align=True)
+                target = settings.stream_fps if settings.stream_fps > 0 else None
+                if target is None:
+                    scene_data = bpy.data.scenes.get(settings.scene)
+                    if scene_data is not None:
+                        target = round(scene_data.render.fps / (scene_data.render.fps_base or 1.0), 2)
+                col.label(text=f"Sending {stats.fps:.1f} fps (target {target})", icon='PLAY')
+                col.label(text=f"Path: {stats.path}  |  Spout: {stats.share_mode}")
+                col.label(text=f"Send {stats.last_send_ms:.1f} ms  |  late frames {stats.late_frames}")
+                col.label(text=f"Spout frame {stats.spout_frame}")
+                if settings.stream_fps == 0 and target is not None and target < 30:
+                    col.label(text="Stream FPS is 0, so the scene rate is used", icon='INFO')
 
             col = layout.column()
 
@@ -84,15 +121,40 @@ class TEXS_PT_camera_texshare( CameraButtonsPanel, Panel ):
             sub.prop(settings, "capture_height", slider=True)
 
             row = layout.row(align=True)
+            row.enabled = not streaming
             row.prop_search(settings,'workspace',bpy.data,'workspaces',text='Shading')
 
             col = layout.column()
 
             sub = col.column(align=True)
             sub.prop_search(settings,'scene',bpy.data,'scenes',text='Scene')
-            sub.prop_search(settings,'layer',bpy.data.scenes[settings.scene],'view_layers',text='Layer')
+            scene_data = bpy.data.scenes.get(settings.scene)
+            if scene_data is not None:
+                sub.prop_search(settings,'layer',scene_data,'view_layers',text='Layer')
+            else:
+                sub.label(text="Scene not found", icon='ERROR')
 
-            
+            # numeric versions of the scene choice, for MIDI / OSC routes
+            # (right-click a field -> Copy Data Path)
+            sub.separator()
+            sub.prop(settings, "scene_number", text="Scene number")
+            sub.prop(settings, "scene_select", text="Scene select", slider=True)
+
+            # quick switching, also usable while sending
+            sub.separator()
+            row = sub.row(align=True)
+            op = row.operator("textureshare.scene_previous", text="Previous", icon='TRIA_LEFT')
+            op.camera = camera.name
+            op = row.operator("textureshare.scene_next", text="Next", icon='TRIA_RIGHT')
+            op.camera = camera.name
+            scene_col = sub.column(align=True)
+            for number, scene_name in enumerate(operators.scene_names(), 1):
+                op = scene_col.operator("textureshare.scene_set", text=f"{number}   {scene_name}",
+                                        depress=(scene_name == settings.scene))
+                op.scene = scene_name
+                op.camera = camera.name
+
+
 #######################################
 #  TEXSHARE RX PANEL                  #
 #######################################
@@ -168,29 +230,28 @@ class TEXS_PT_Receiving(bpy.types.Panel):
 
                 if item.ui_expanded:
                     dataColumn = colsub.column(align=True)
-                    dataSplit = dataColumn.split(factor = 0.2)
 
-                    dataColumn.active = not item.enable
+                    # the image the frames go into (picked before starting)
+                    image_row = dataColumn.row(align=True)
+                    image_row.enabled = not item.enable
+                    image_row.prop(item, 'texs_image', text='Image')
 
-                    colLabel = dataSplit.column(align = True)
-                    colData = dataSplit.column(align = True)
-                            
-                    colLabel.label(text='Server')
-                    datapath_row = colData.row(align = True)
-                    datapath_row.prop(item, 'texs_server',text='')
+                    # live status while receiving
+                    client = operators.receiver_stats(item) if item.enable else None
+                    if client is not None and hasattr(client, "fps"):
+                        dataColumn.label(text=f"Receiving {client.fps:.0f} fps  |  {client.path}", icon='PLAY')
 
-                    colLabel.label(text='Image')
-                    image_row = colData.row(align = True)
-                    image_row.prop(item, 'texs_image',text='')
+                    if item.texs_image is not None:
+                        apply = dataColumn.operator("textureshare.applyitem", icon='MATERIAL',
+                                                    text='Apply to selected objects')
+                        apply.index = index
 
-                    colLabel.label(text='Rate')
-                    image_row = colData.row(align = True)
-                    image_row.prop(item, 'refresh_rate', text='')
-
-                    colLabel.label(text='Type')
-                    image_row = colData.row(align = True)
-                    image_row.prop(item, 'streaming_type', text='')
-                    image_row.active = 0
+                    # can be changed while receiving
+                    options = dataColumn.column(align=True)
+                    options.separator()
+                    options.prop(item, 'is_flipped', text='Flip vertically')
+                    if item.streaming_type == 'SPOUT' and platform.startswith("win"):
+                        options.prop(item, 'gpu_receive', text='GPU receive (OpenGL only)')
 
                 index = index + 1
 
