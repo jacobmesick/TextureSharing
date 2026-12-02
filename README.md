@@ -28,6 +28,8 @@
 
 **Receiving:** Image Editor / UV Editor -> sidebar (N) -> *Share Texture* tab -> pick your sender -> *Update* if it isn't listed -> *Create new texture receiver* -> tick the checkbox. For colors that match the source, use Render Properties -> Color Management -> View Transform **Standard**.
 
+**Receiving OMT from Resolume (or any app without built-in OMT):** Resolume has no OMT output of its own, so a bridge has to translate its Spout output into OMT: leadedge's free [Spout to OMT](https://leadedge.github.io/) app. **Keep Spout to OMT running the whole time**, or Blender has nothing to receive. It keeps working when minimized, so it doesn't need screen space. (NDI doesn't need a bridge: Resolume has a built-in NDI output.)
+
 ---
 
 *Original README below.*
