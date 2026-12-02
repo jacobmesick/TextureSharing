@@ -1,8 +1,10 @@
 # Texture sharing addon for Blender 5.x upwards: live-visuals fork
 
 > **This is a fork of [maybites/TextureSharing](https://github.com/maybites/TextureSharing)** by Martin Froehlich, tuned for live visuals on **Blender 5.3, Windows, Spout**. All credit for the add-on goes to the original project; the changes here are being offered back upstream ([issue #69](https://github.com/maybites/TextureSharing/issues/69)). For the official version, use the original repository.
+>
+> **How this fork was made:** by Jacob Mesick working together with **Claude**, Anthropic's AI assistant. Jacob set the goals, tested everything live in Blender, Resolume, Synesthesia, VS2 and over NDI/OMT, and decided what to share; Claude wrote and debugged most of the code with him. Commits made this way carry a `Co-Authored-By: Claude` line.
 
-## What's different in this fork (v9.3.0)
+## What's different in this fork (v9.3.1)
 
 **Receiving Spout**
 - **GPU receive, 60 fps:** frames are copied GPU-to-GPU straight into the Blender image (OpenGL backend). Falls back to the CPU path by itself if that doesn't work.
@@ -11,6 +13,8 @@
 - **Live view in the Image/UV editor** while receiving on the GPU, with the UV edges drawn on top.
 - **Simpler receive panel:** pick a sender, press *Create new texture receiver*, tick it on. The image is created and named for you, Flip is on by default.
 - **Apply to selected objects:** one click gives the selected objects a material that shows the received image through their UV map (UV Map -> Image -> Emission).
+
+**Receiving NDI and OMT** (v9.3.1): about 2 fps before, now ~53 fps (NDI) and ~41 fps (OMT) at 1920x1080. Faster upload path shared by both, new frames only, right way up by default (Flip vertically turns it over), NDI receivers now disconnect cleanly.
 
 **Sending** (camera panel): GPU send (OpenGL), render without viewport, Stream FPS, frame info over Spout memory buffers, scene number/select properties for MIDI/OSC routes, live send stats, quiet console option.
 
